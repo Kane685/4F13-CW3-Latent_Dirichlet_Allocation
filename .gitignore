@@ -1,3 +1,14 @@
 __pycache__/
 .ipynb_checkpoints/
 *:Zone.Identifier
+
+# Saved LDA runs (regenerate with `python lda.py --K <K>`)
+results/
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
