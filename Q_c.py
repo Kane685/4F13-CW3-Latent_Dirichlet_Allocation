@@ -1,16 +1,3 @@
-"""
-Question (c): test-document log probability and per-word perplexity
-under the Bayesian (Dirichlet-smoothed) unigram model from (b).
-
-Predictive word probabilities (from training set A):
-    p_w = (n_w + gamma) / (N + W * gamma)
-
-For a test document with word counts c_w and length N_d = sum_w c_w:
-    categorical : log p(doc) = sum_w c_w log p_w            (the observed word sequence)
-    multinomial : log p(doc) = log N_d! - sum_w log c_w! + sum_w c_w log p_w
-                                                            (the bag of counts, any order)
-Per-word perplexity = exp(-log p(doc) / N_d), using the categorical log prob.
-"""
 import numpy as np
 import scipy.io as sio
 from scipy.special import gammaln
@@ -18,7 +5,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-GAMMA = 1.0     # Dirichlet prior on word probabilities, same as Q_b.py
+ALPHA = 1.0     # same prior strength as in q_b.py
 DOC_ID = 2001
 
 data = sio.loadmat('kos_doc_data.mat')
@@ -30,7 +17,7 @@ vocab = np.array([str(v[0][0]) for v in V])
 W = int(max(A[:, 1].max(), B[:, 1].max()))
 counts = np.bincount(A[:, 1] - 1, weights=A[:, 2], minlength=W)
 N = counts.sum()
-p = (counts + GAMMA) / (N + W * GAMMA)
+p = (counts + ALPHA) / (N + W * ALPHA)
 logp = np.log(p)
 
 
@@ -47,7 +34,7 @@ def doc_stats(rows):
 # ---- document 2001 ----
 rows = B[B[:, 0] == DOC_ID]
 lp_cat, lp_mult, n_d = doc_stats(rows)
-print(f'gamma = {GAMMA}')
+print(f'alpha = {ALPHA}')
 print(f'Document {DOC_ID}: {len(rows)} unique words, {int(n_d)} tokens')
 print(f'  log p (categorical) = {lp_cat:.2f}')
 print(f'  log p (multinomial) = {lp_mult:.2f}   '
@@ -93,19 +80,26 @@ corr = np.corrcoef(frac_rare, np.log(perp_docs))[0, 1]
 print(f'\nCorrelation between fraction of rare tokens (n_w < 10 in A) '
       f'and log perplexity: {corr:.2f}')
 
-# ---- figure: histogram of per-document perplexity in B ----
-perp_2001 = np.exp(-lp_cat / n_d)
+# ---- figures ----
+fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
 
-plt.rcParams['font.size'] = 9.5
-fig, ax = plt.subplots(figsize=(6.5, 1.9))   # drawn at its final size in the report
-ax.hist(perp_docs, bins=50, color='steelblue')
-ax.axvline(total_perp, color='k', ls='--', lw=1.5, label=f'All of B: {total_perp:.0f}')
-ax.axvline(perp_2001, color='C3', lw=2, label=f'Doc {DOC_ID}: {perp_2001:.0f}')
+ax = axes[0]
+ax.hist(perp_docs, bins=40, color='steelblue')
+ax.axvline(total_perp, color='k', ls='--', label=f'All of B: {total_perp:.0f}')
+ax.axvline(np.exp(-lp_cat / n_d), color='C3', ls='--',
+           label=f'Doc {DOC_ID}: {np.exp(-lp_cat / n_d):.0f}')
 ax.set_xlabel('Per-word perplexity')
-ax.set_ylabel('Documents')
-ax.legend(loc='upper right')
-ax.grid(axis='y', alpha=0.3)
-ax.set_axisbelow(True)
+ax.set_ylabel('Number of test documents')
+ax.set_title('Per-document perplexity in B')
+ax.legend()
+
+ax = axes[1]
+ax.scatter(frac_rare, perp_docs, s=8, alpha=0.5)
+ax.set_yscale('log')
+ax.set_xlabel(r'Fraction of tokens that are rare in A ($n_w$ < 10)')
+ax.set_ylabel('Per-word perplexity (log scale)')
+ax.set_title(f'Rare words drive perplexity up (corr = {corr:.2f})')
+
 fig.tight_layout()
-fig.savefig('images/q_c_perplexity.png', dpi=200, bbox_inches='tight')
-print('\nSaved images/q_c_perplexity.png')
+fig.savefig('q_c_perplexity.png', dpi=150)
+print('\nSaved q_c_perplexity.png')
